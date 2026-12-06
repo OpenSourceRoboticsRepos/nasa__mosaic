@@ -1,0 +1,56 @@
+# OSRR replication image for nasa/mosaic (IROS 2020, PDRA paper).
+#
+# Contains: the MOSAIC schedulers (mosaic_schedulers, pip-installed) with
+# open-source MILP back-ends only (GLPK via pyglpk, SCIP via pyscipopt wheels,
+# CBC via PuLP) - no CPLEX/Gurobi - and the PDRA ROS 1 package (`pdra`)
+# built with catkin on ROS Noetic (Python 3).
+#
+# Build (from the repository root):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/nasa__mosaic:demo .
+# Run the full headless demo (scheduler tests + energy/CPU benchmark + 3-agent PDRA ROS run):
+#   docker run --rm --cpus=3 --name osrr_mosaic -e ROS_DOMAIN_ID=318 osrr/nasa__mosaic:demo
+# Individual parts:
+#   docker run --rm --cpus=3 osrr/nasa__mosaic:demo /demo/run_demo.bash bench   # MILP vs selfish vs naive
+#   docker run --rm --cpus=3 osrr/nasa__mosaic:demo /demo/run_demo.bash pdra    # ROS 1 PDRA network
+#   docker run --rm --cpus=3 osrr/nasa__mosaic:demo /demo/run_demo.bash tests   # scheduler unit tests
+# The ROS master listens on 11300+ROS_DOMAIN_ID (11618 for ROS_DOMAIN_ID=318).
+#
+# The upstream schedulers/Dockerfile{,_requirements} are kept untouched; they are
+# broken (they need schedulers/docker_resources/*, which is not in the repository,
+# and a manually downloaded SCIP 6.0.1 source tarball).
+FROM ros:noetic-ros-base-focal
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3-pip python-is-python3 build-essential pkg-config swig \
+      glpk-utils libglpk-dev coinor-cbc \
+      ros-noetic-actionlib ros-noetic-actionlib-msgs procps time \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python deps of mosaic_schedulers (open solvers only). pyscipopt 5.x wheels bundle SCIP 9 (Apache-2.0).
+RUN pip3 install --no-cache-dir --only-binary pyscipopt "numpy==1.23.5" "pulp==2.7.0" "networkx==2.3" "matplotlib<3.8" \
+      "pyscipopt==5.1.1" "glpk==0.4.8"
+
+# Scheduler package
+# time.clock() was removed in Python 3.8 (used by tv_milp): patched in the image copy only
+COPY schedulers /opt/mosaic/schedulers
+RUN grep -rl 'time\.clock()' /opt/mosaic/schedulers --include=*.py | xargs -r sed -i 's/time\.clock()/time.process_time()/g' \
+    && pip3 install --no-cache-dir /opt/mosaic/schedulers
+
+# PDRA catkin workspace. The package is Python 2 (ROS Kinetic/Melodic era): it is
+# converted with 2to3 in the image copy only (upstream files are untouched).
+COPY distributed_resource_allocator /catkin_ws/src/pdra
+RUN python3 -m lib2to3 -w -n --no-diffs /catkin_ws/src/pdra/src/pdra > /dev/null 2>&1 \
+    && python3 -m lib2to3 -w -n --no-diffs -x import /catkin_ws/src/pdra/src/tests > /dev/null 2>&1 \
+    && chmod +x /catkin_ws/src/pdra/src/tests/*.py \
+    && . /opt/ros/noetic/setup.sh && cd /catkin_ws && catkin_make -j3
+
+COPY examples /opt/mosaic/examples
+COPY docker/demo /demo
+# OSRR demo nodes/launch added to the image copy of the pdra package
+RUN cp /demo/pdra_demo/*.py /catkin_ws/src/pdra/src/tests/ && cp /demo/pdra_demo/*.launch /catkin_ws/src/pdra/launch/ \
+    && chmod +x /demo/*.bash /demo/*.py /catkin_ws/src/pdra/src/tests/*.py
+
+ENV MPLBACKEND=Agg
+WORKDIR /demo
+CMD ["/demo/run_demo.bash", "all"]

@@ -1,0 +1,144 @@
+<?xml version="1.0"?>
+<!-- OSRR replication: 3-agent PDRA network (node_91, node_92, base_station) built from the
+     upstream test nodes (dispatcher, autonomy brain, activity planner, obligation/resource
+     handlers, broadcast comm handler) with the OSRR simulated resources and RAC node.
+     Same structure as upstream launch/test_network.launch + single_agent.launch.
+     Usage: roslaunch pdra osrr_network.launch mode:=mosaic|naive -->
+<launch>
+  <arg name="mode" default="mosaic"/>
+  <node pkg='pdra' name='osrr_rac' type='osrr_rac.py' output='screen'>
+    <param name='mode' value='$(arg mode)'/>
+  </node>
+  <group ns='node_91'>
+    <group ns='distware'>
+      <node pkg='pdra' name='dispatcher' type='test_dispatcher.py' output='screen'>
+        <param name='agent_id' value='node_91'/>
+        <param name='source_dir' value='$(find pdra)/src/tests'/>
+        <param name='chandler' value='chandler.TestCommHandler'/>
+        <param name='ohandlers' value='{"img": "ohandlers.TestObligationHandler", "nav": "ohandlers.TestObligationHandler", "drive": "ohandlers.TestObligationHandler", "process": "ohandlers.TestChainedObligationHandler", "store": "ohandlers.TestChainedObligationHandler"}'/>
+        <param name='ohandler_params' value='{"drive": {"timeout": 1}}'/>
+        <param name='rhandlers' value='{"img": "rhandlers.TestResourceHandler", "nav": "rhandlers.TestResourceHandler", "drive": "rhandlers.TestResourceHandler", "process": "rhandlers.TestResourceHandler", "store": "rhandlers.TestResourceHandler"}'/>
+      </node>
+    </group>
+    <group ns='autonomy'>
+      <param name='agent_id' value='node_91'/>
+      <node pkg='pdra' name='activity_planner' type='test_activity_planner.py' output='screen'>
+        <param name='agent_id' value='node_91'/>
+      </node>
+      <node pkg='pdra' name='autonomy_brain' type='test_autonomy_brain.py' output='screen'>
+        <param name='agent_id' value='node_91'/>
+        <param name='resource_ids' value="{'basic': ['nav', 'img', 'drive'], 'chained': ['process']}"/>
+      </node>
+    </group>
+    <group ns='resource'>
+      <node pkg='pdra' name='resource_img' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_91'/><param name='resource_id' value='img'/>
+        <param name='duration' value='3.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_nav' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_91'/><param name='resource_id' value='nav'/>
+        <param name='duration' value='10.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_drive' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_91'/><param name='resource_id' value='drive'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_process' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_91'/><param name='resource_id' value='process'/>
+        <param name='duration' value='10.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_store' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_91'/><param name='resource_id' value='store'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+    </group>
+  </group>
+  <group ns='node_92'>
+    <group ns='distware'>
+      <node pkg='pdra' name='dispatcher' type='test_dispatcher.py' output='screen'>
+        <param name='agent_id' value='node_92'/>
+        <param name='source_dir' value='$(find pdra)/src/tests'/>
+        <param name='chandler' value='chandler.TestCommHandler'/>
+        <param name='ohandlers' value='{"img": "ohandlers.TestObligationHandler", "nav": "ohandlers.TestObligationHandler", "drive": "ohandlers.TestObligationHandler", "process": "ohandlers.TestChainedObligationHandler", "store": "ohandlers.TestChainedObligationHandler"}'/>
+        <param name='ohandler_params' value='{"drive": {"timeout": 1}}'/>
+        <param name='rhandlers' value='{"img": "rhandlers.TestResourceHandler", "nav": "rhandlers.TestResourceHandler", "drive": "rhandlers.TestResourceHandler", "process": "rhandlers.TestResourceHandler", "store": "rhandlers.TestResourceHandler"}'/>
+      </node>
+    </group>
+    <group ns='autonomy'>
+      <param name='agent_id' value='node_92'/>
+      <node pkg='pdra' name='activity_planner' type='test_activity_planner.py' output='screen'>
+        <param name='agent_id' value='node_92'/>
+      </node>
+      <node pkg='pdra' name='autonomy_brain' type='test_autonomy_brain.py' output='screen'>
+        <param name='agent_id' value='node_92'/>
+        <param name='resource_ids' value="{'basic': ['nav', 'img', 'drive'], 'chained': ['process']}"/>
+      </node>
+    </group>
+    <group ns='resource'>
+      <node pkg='pdra' name='resource_img' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_92'/><param name='resource_id' value='img'/>
+        <param name='duration' value='3.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_nav' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_92'/><param name='resource_id' value='nav'/>
+        <param name='duration' value='10.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_drive' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_92'/><param name='resource_id' value='drive'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_process' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_92'/><param name='resource_id' value='process'/>
+        <param name='duration' value='10.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_store' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='node_92'/><param name='resource_id' value='store'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+    </group>
+  </group>
+  <group ns='base_station'>
+    <group ns='distware'>
+      <node pkg='pdra' name='dispatcher' type='test_dispatcher.py' output='screen'>
+        <param name='agent_id' value='base_station'/>
+        <param name='source_dir' value='$(find pdra)/src/tests'/>
+        <param name='chandler' value='chandler.TestCommHandler'/>
+        <param name='ohandlers' value='{"img": "ohandlers.TestObligationHandler", "nav": "ohandlers.TestObligationHandler", "drive": "ohandlers.TestObligationHandler", "process": "ohandlers.TestChainedObligationHandler", "store": "ohandlers.TestChainedObligationHandler"}'/>
+        <param name='ohandler_params' value='{"drive": {"timeout": 1}}'/>
+        <param name='rhandlers' value='{"img": "rhandlers.TestResourceHandler", "nav": "rhandlers.TestResourceHandler", "drive": "rhandlers.TestResourceHandler", "process": "rhandlers.TestResourceHandler", "store": "rhandlers.TestResourceHandler"}'/>
+      </node>
+    </group>
+    <group ns='autonomy'>
+      <param name='agent_id' value='base_station'/>
+      <node pkg='pdra' name='activity_planner' type='test_activity_planner.py' output='screen'>
+        <param name='agent_id' value='base_station'/>
+      </node>
+      <node pkg='pdra' name='autonomy_brain' type='test_autonomy_brain.py' output='screen'>
+        <param name='agent_id' value='base_station'/>
+        <param name='resource_ids' value="{'basic': ['nav', 'img', 'drive'], 'chained': ['process']}"/>
+      </node>
+    </group>
+    <group ns='resource'>
+      <node pkg='pdra' name='resource_img' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='base_station'/><param name='resource_id' value='img'/>
+        <param name='duration' value='3.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_nav' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='base_station'/><param name='resource_id' value='nav'/>
+        <param name='duration' value='1.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_drive' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='base_station'/><param name='resource_id' value='drive'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_process' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='base_station'/><param name='resource_id' value='process'/>
+        <param name='duration' value='1.0'/><param name='power' value='1.0'/>
+      </node>
+      <node pkg='pdra' name='resource_store' type='osrr_resource.py' output='screen'>
+        <param name='agent_id' value='base_station'/><param name='resource_id' value='store'/>
+        <param name='duration' value='0.1'/><param name='power' value='1.0'/>
+      </node>
+    </group>
+  </group>
+</launch>
